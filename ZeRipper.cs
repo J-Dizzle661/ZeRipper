@@ -2,8 +2,8 @@
 
 class Program
 {
-    public static void Main()
+    public static async Task Main()
     {
-        Console.WriteLine("Yeah Buddy!");
+        await SongInfoStuff.songInfo();
     }
 }
