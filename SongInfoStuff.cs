@@ -5,6 +5,7 @@ using Windows.Media.Control;
 // To determin when the playback is paused
 class SongInfoStuff
 {
+    //static GlobalSystemMediaTransportControlsSessionPlaybackInfo? currentPlaybackStatus;
     public static async Task songInfo()
     {
         var manager = await GlobalSystemMediaTransportControlsSessionManager.RequestAsync();
@@ -12,19 +13,37 @@ class SongInfoStuff
         var session = manager.GetCurrentSession();
         if (session != null)
         {
-
-            var media = await session.TryGetMediaPropertiesAsync();
+            string lastTrackKey = "";
             var playback = session.GetPlaybackInfo();
-            var timeline = session.GetTimelineProperties();
+            do
+            {
+                var media = await session.TryGetMediaPropertiesAsync();
+                var timeline = session.GetTimelineProperties();
+                string trackKey = $"{media.Title}|{media.Artist}|{media.AlbumTitle}";
 
-            Console.WriteLine($"Title: {media.Title}");
-            Console.WriteLine($"Artist: {media.Artist}");
-            Console.WriteLine($"Album: {media.AlbumTitle}");
-            Console.WriteLine($"Status: {playback.PlaybackStatus}");
-            Console.WriteLine($"Position: {timeline.Position}");
-            Console.WriteLine($"Duration: {timeline.EndTime}");
+                if (trackKey == lastTrackKey)
+                {
+                }
+                else
+                {
+                    Console.WriteLine($"Title: {media.Title}");
+                    Console.WriteLine($"Artist: {media.Artist}");
+                    Console.WriteLine($"Album: {media.AlbumTitle}");
+                    Console.WriteLine($"Status: {playback.PlaybackStatus}");
+                    Console.WriteLine($"Position: {timeline.Position}");
+                    Console.WriteLine($"Duration: {timeline.EndTime}");
+                    playback = session.GetPlaybackInfo();
+                    lastTrackKey = trackKey;
+                }
+            }
+            //fix this later 
+            while (true);
 
 
+        }
+        else
+        {
+            Console.WriteLine("No media session detected");
         }
     }
 
