@@ -1,4 +1,8 @@
+
 using Windows.Media.Control;
+
+// Use: playback.PlaybackStatus == GlobalSystemMediaTransportControlsSessionPlaybackStatus.Paused
+// To determin when the playback is paused
 class SongInfoStuff
 {
     public static async Task songInfo()
@@ -13,15 +17,13 @@ class SongInfoStuff
             var playback = session.GetPlaybackInfo();
             var timeline = session.GetTimelineProperties();
 
-            while (playback.PlaybackStatus != GlobalSystemMediaTransportControlsSessionPlaybackStatus.Paused){
-                Console.WriteLine($"Title: {media.Title}");
-                Console.WriteLine($"Artist: {media.Artist}");
-                Console.WriteLine($"Album: {media.AlbumTitle}");
-                Console.WriteLine($"Status: {playback.PlaybackStatus}");
-                Console.WriteLine($"Position: {timeline.Position}");
-                Console.WriteLine($"Duration: {timeline.EndTime}");
-                playback = session.GetPlaybackInfo();
-            }
+            Console.WriteLine($"Title: {media.Title}");
+            Console.WriteLine($"Artist: {media.Artist}");
+            Console.WriteLine($"Album: {media.AlbumTitle}");
+            Console.WriteLine($"Status: {playback.PlaybackStatus}");
+            Console.WriteLine($"Position: {timeline.Position}");
+            Console.WriteLine($"Duration: {timeline.EndTime}");
+
 
         }
     }
