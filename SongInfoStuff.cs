@@ -9,8 +9,8 @@ class SongInfoStuff
     public static async Task songInfo()
     {
         var manager = await GlobalSystemMediaTransportControlsSessionManager.RequestAsync();
-
         var session = manager.GetCurrentSession();
+        
         if (session != null)
         {
             string lastTrackKey = "";
