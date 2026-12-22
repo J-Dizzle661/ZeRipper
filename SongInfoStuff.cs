@@ -1,4 +1,5 @@
-
+using System.IO;
+using Windows.Storage.Streams;
 using Windows.Media.Control;
 
 // Use: playback.PlaybackStatus == GlobalSystemMediaTransportControlsSessionPlaybackStatus.Paused
@@ -10,30 +11,86 @@ class SongInfoStuff
     {
         var manager = await GlobalSystemMediaTransportControlsSessionManager.RequestAsync();
         var session = manager.GetCurrentSession();
-        
+
         if (session != null)
         {
+
             string lastTrackKey = "";
+            TimeSpan lastRemainingTime = new TimeSpan();
             var playback = session.GetPlaybackInfo();
+            bool playing;
+            bool rewinded;
+            double remainingTime;
+            CapturedAudio capturedAudio;
+            playing = await session.TryPlayAsync();
+
             do
             {
                 var media = await session.TryGetMediaPropertiesAsync();
                 var timeline = session.GetTimelineProperties();
                 string trackKey = $"{media.Title}|{media.Artist}|{media.AlbumTitle}";
 
-                if (trackKey == lastTrackKey)
+                if ((trackKey == lastTrackKey && timeline.EndTime ==  lastRemainingTime) ||  playing == false)
                 {
                 }
                 else
                 {
+                start:
                     Console.WriteLine($"Title: {media.Title}");
                     Console.WriteLine($"Artist: {media.Artist}");
                     Console.WriteLine($"Album: {media.AlbumTitle}");
-                    Console.WriteLine($"Status: {playback.PlaybackStatus}");
+                    Console.WriteLine("Status: " + (playing ? "Playing" : "Paused"));
                     Console.WriteLine($"Position: {timeline.Position}");
                     Console.WriteLine($"Duration: {timeline.EndTime}");
                     playback = session.GetPlaybackInfo();
+                    timeline = session.GetTimelineProperties();
                     lastTrackKey = trackKey;
+                    lastRemainingTime = timeline.EndTime;
+
+                    byte[] imageBytes;
+                    using (var stream = await media.Thumbnail.OpenReadAsync())
+                    {
+                        int size = checked((int)stream.Size);
+                        imageBytes = new byte[size];
+                        using (var reader = new DataReader(stream))
+                        {
+                            await reader.LoadAsync((uint)size);
+                            reader.ReadBytes(imageBytes);
+                        }
+                    }
+                    //await File.WriteAllBytesAsync("album.jpg", imageBytes);
+                    //Console.WriteLine("Album art saved as album.jpg");
+                    rewinded = await session.TryChangePlaybackPositionAsync(TimeSpan.FromMilliseconds(10).Ticks);
+                    if (rewinded)
+                    {
+                        Console.WriteLine("Rewinded to start of track");
+                        timeline = session.GetTimelineProperties();
+                        remainingTime = timeline.EndTime.TotalSeconds - TimeSpan.FromMilliseconds(10).TotalSeconds;
+                        // if (remainingTime >= 5.0)
+                        // { 
+                        //     capturedAudio = Recorder.RecordSong(remainingTime); 
+                        // }
+                        // else
+                        // {
+                        //     System.Threading.Thread.Sleep((int)Math.Round(remainingTime) * 1000);
+                        //     goto start;  
+                        // }
+                        capturedAudio = Recorder.RecordSong(remainingTime);
+                        //playOrPause = await session.TryPauseAsync();
+                        //if (playOrPause == true)
+                        //{
+                        SendEncoderStuff(
+                        new string[] { media.Title, media.Artist, media.AlbumTitle },
+                        imageBytes,
+                        capturedAudio
+                        );
+                    }
+                    else
+                    {
+                        goto start;
+                    }
+                    //     Console.WriteLine("Failed to pause playback");
+                    // }
                 }
             }
             //fix this later 
@@ -45,6 +102,11 @@ class SongInfoStuff
         {
             Console.WriteLine("No media session detected");
         }
+    }
+    //this method allows singInfo() to continue while the audio is being processed
+    private static async Task SendEncoderStuff(string[] songInfo, byte[] imageBytes, CapturedAudio capturedAudio)
+    {
+        await ZeRipper.Program.addSong(songInfo, imageBytes, capturedAudio);
     }
 
 }
