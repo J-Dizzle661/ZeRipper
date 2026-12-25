@@ -1,6 +1,8 @@
 using System.IO;
 using Windows.Storage.Streams;
 using Windows.Media.Control;
+using Windows.UI.StartScreen;
+using System.Linq.Expressions;
 
 // Use: playback.PlaybackStatus == GlobalSystemMediaTransportControlsSessionPlaybackStatus.Paused
 // To determin when the playback is paused
@@ -16,6 +18,7 @@ class SongInfoStuff
         {
 
             string lastTrackKey = "";
+            string trackKey;
             TimeSpan lastRemainingTime = new TimeSpan();
             var playback = session.GetPlaybackInfo();
             bool playing;
@@ -23,19 +26,22 @@ class SongInfoStuff
             double remainingTime;
             CapturedAudio capturedAudio;
             playing = await session.TryPlayAsync();
+            GlobalSystemMediaTransportControlsSessionMediaProperties media;
+            GlobalSystemMediaTransportControlsSessionTimelineProperties timeline;
 
             do
             {
-                var media = await session.TryGetMediaPropertiesAsync();
-                var timeline = session.GetTimelineProperties();
-                string trackKey = $"{media.Title}|{media.Artist}|{media.AlbumTitle}";
+                await Task.Delay(250);
+            start:
+                media = await session.TryGetMediaPropertiesAsync();
+                timeline = session.GetTimelineProperties();
+                trackKey = $"{media.Title}|{media.Artist}|{media.AlbumTitle}";
 
-                if ((trackKey == lastTrackKey && timeline.EndTime ==  lastRemainingTime) ||  playing == false)
+                if (trackKey == lastTrackKey || playing == false)
                 {
                 }
                 else
                 {
-                start:
                     Console.WriteLine($"Title: {media.Title}");
                     Console.WriteLine($"Artist: {media.Artist}");
                     Console.WriteLine($"Album: {media.AlbumTitle}");
@@ -46,17 +52,30 @@ class SongInfoStuff
                     timeline = session.GetTimelineProperties();
                     lastTrackKey = trackKey;
                     lastRemainingTime = timeline.EndTime;
+                    byte[]? imageBytes = null;
 
-                    byte[] imageBytes;
-                    using (var stream = await media.Thumbnail.OpenReadAsync())
+                    if (media.Thumbnail == null)
                     {
-                        int size = checked((int)stream.Size);
-                        imageBytes = new byte[size];
-                        using (var reader = new DataReader(stream))
+                        using StreamWriter writer = new StreamWriter("E:\\ZeMusic\\FailedThumbnails.txt");
+                        writer.WriteLine($"Failed thumbnail with song: {media.Title}");
+                    }
+                    try
+                    {
+                        using (var stream = await media.Thumbnail.OpenReadAsync())
                         {
-                            await reader.LoadAsync((uint)size);
-                            reader.ReadBytes(imageBytes);
+                            int size = checked((int)stream.Size);
+                            imageBytes = new byte[size];
+                            using (var reader = new DataReader(stream))
+                            {
+                                await reader.LoadAsync((uint)size);
+                                reader.ReadBytes(imageBytes);
+                            }
                         }
+                    }
+                    catch (Exception ex)
+                    {
+                        Console.WriteLine($"Thumbnail error: {ex.GetType().Name}");
+                        Console.WriteLine($"Message: {ex.Message}");
                     }
                     //await File.WriteAllBytesAsync("album.jpg", imageBytes);
                     //Console.WriteLine("Album art saved as album.jpg");
@@ -79,7 +98,7 @@ class SongInfoStuff
                         //playOrPause = await session.TryPauseAsync();
                         //if (playOrPause == true)
                         //{
-                        SendEncoderStuff(
+                        await SendEncoderStuff(
                         new string[] { media.Title, media.Artist, media.AlbumTitle },
                         imageBytes,
                         capturedAudio

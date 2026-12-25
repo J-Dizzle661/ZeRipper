@@ -5,9 +5,9 @@ class Program
     public static async Task addSong(string[] songInfo, byte[] albumArt, CapturedAudio capturedAudio)
     {
         //later implement correct paths
-        await Encoding.EncodeAsAlacAsync(capturedAudio, songInfo[0] + ".m4a");
+        await Encoding.EncodeAsAlacAsync(capturedAudio,"E:\\ZeMusic\\"+ songInfo[0] + ".m4a");
 
-        using (var file = TagLib.File.Create(songInfo[0] + ".m4a"))
+        using (var file = TagLib.File.Create("E:\\ZeMusic\\"+ songInfo[0] + ".m4a"))
         {
             file.Tag.Title = songInfo[0];
             file.Tag.Performers = new[] { songInfo[1] };
