@@ -8,6 +8,19 @@ using System.Linq.Expressions;
 // To determin when the playback is paused
 class SongInfoStuff
 {
+    public static string MakeSafeFileName(string name)
+    {
+        foreach (char invalidCharacter in Path.GetInvalidFileNameChars())
+        {
+            name = name.Replace(invalidCharacter, '_');
+        }
+
+        name = name.Trim().TrimEnd('.');
+
+        return string.IsNullOrWhiteSpace(name)
+            ? "Untitled"
+            : name;
+    }
     //static GlobalSystemMediaTransportControlsSessionPlaybackInfo? currentPlaybackStatus;
     public static async Task songInfo()
     {
@@ -56,7 +69,7 @@ class SongInfoStuff
 
                     if (media.Thumbnail == null)
                     {
-                        using StreamWriter writer = new StreamWriter("E:\\ZeMusic\\FailedThumbnails.txt");
+                        using StreamWriter writer = new StreamWriter("FailedThumbnails.txt");
                         writer.WriteLine($"Failed thumbnail with song: {media.Title}");
                     }
                     try
