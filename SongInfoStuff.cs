@@ -66,63 +66,71 @@ class SongInfoStuff
                     lastTrackKey = trackKey;
                     lastRemainingTime = timeline.EndTime;
                     byte[]? imageBytes = null;
-
-                    if (media.Thumbnail == null)
+                    if (!File.Exists("E:\\ZeMusic\\" + MakeSafeFileName(media.Title) + ".m4a" ))
                     {
-                        using StreamWriter writer = new StreamWriter("FailedThumbnails.txt");
-                        writer.WriteLine($"Failed thumbnail with song: {media.Title}");
-                    }
-                    try
-                    {
-                        using (var stream = await media.Thumbnail.OpenReadAsync())
+                        //Console.WriteLine(MakeSafeFileName(media.Title) + ".m4a");
+                        if (media.Thumbnail == null)
                         {
-                            int size = checked((int)stream.Size);
-                            imageBytes = new byte[size];
-                            using (var reader = new DataReader(stream))
+                            using StreamWriter writer = new StreamWriter("FailedThumbnails.txt");
+                            writer.WriteLine($"Failed thumbnail with song: {media.Title}");
+                        }
+                        try
+                        {
+                            using (var stream = await media.Thumbnail.OpenReadAsync())
                             {
-                                await reader.LoadAsync((uint)size);
-                                reader.ReadBytes(imageBytes);
+                                int size = checked((int)stream.Size);
+                                imageBytes = new byte[size];
+                                using (var reader = new DataReader(stream))
+                                {
+                                    await reader.LoadAsync((uint)size);
+                                    reader.ReadBytes(imageBytes);
+                                }
                             }
                         }
-                    }
-                    catch (Exception ex)
-                    {
-                        Console.WriteLine($"Thumbnail error: {ex.GetType().Name}");
-                        Console.WriteLine($"Message: {ex.Message}");
-                    }
-                    //await File.WriteAllBytesAsync("album.jpg", imageBytes);
-                    //Console.WriteLine("Album art saved as album.jpg");
-                    rewinded = await session.TryChangePlaybackPositionAsync(TimeSpan.FromMilliseconds(10).Ticks);
-                    if (rewinded)
-                    {
-                        Console.WriteLine("Rewinded to start of track");
-                        timeline = session.GetTimelineProperties();
-                        remainingTime = timeline.EndTime.TotalSeconds - TimeSpan.FromMilliseconds(10).TotalSeconds;
-                        // if (remainingTime >= 5.0)
-                        // { 
-                        //     capturedAudio = Recorder.RecordSong(remainingTime); 
+                        catch (Exception ex)
+                        {
+                            Console.WriteLine($"Thumbnail error: {ex.GetType().Name}");
+                            Console.WriteLine($"Message: {ex.Message}");
+                        }
+                        //await File.WriteAllBytesAsync("album.jpg", imageBytes);
+                        //Console.WriteLine("Album art saved as album.jpg");
+                        rewinded = await session.TryChangePlaybackPositionAsync(TimeSpan.FromMilliseconds(10).Ticks);
+                        if (rewinded)
+                        {
+                            Console.WriteLine("Rewinded to start of track");
+                            timeline = session.GetTimelineProperties();
+                            remainingTime = timeline.EndTime.TotalSeconds - TimeSpan.FromMilliseconds(10).TotalSeconds;
+                            // if (remainingTime >= 5.0)
+                            // { 
+                            //     capturedAudio = Recorder.RecordSong(remainingTime); 
+                            // }
+                            // else
+                            // {
+                            //     System.Threading.Thread.Sleep((int)Math.Round(remainingTime) * 1000);
+                            //     goto start;  
+                            // }
+                            await Task.Delay(140);
+                            capturedAudio = Recorder.RecordSong(remainingTime);
+                            //playOrPause = await session.TryPauseAsync();
+                            //if (playOrPause == true)
+                            //{
+                            await SendEncoderStuff(
+                            new string[] { media.Title, media.Artist, media.AlbumTitle },
+                            imageBytes,
+                            capturedAudio
+                            );
+                        }
+                        else
+                        {
+                            goto start;
+                        }
+                        //     Console.WriteLine("Failed to pause playback");
                         // }
-                        // else
-                        // {
-                        //     System.Threading.Thread.Sleep((int)Math.Round(remainingTime) * 1000);
-                        //     goto start;  
-                        // }
-                        capturedAudio = Recorder.RecordSong(remainingTime);
-                        //playOrPause = await session.TryPauseAsync();
-                        //if (playOrPause == true)
-                        //{
-                        await SendEncoderStuff(
-                        new string[] { media.Title, media.Artist, media.AlbumTitle },
-                        imageBytes,
-                        capturedAudio
-                        );
                     }
                     else
                     {
-                        goto start;
+                        await session.TrySkipNextAsync();
                     }
-                    //     Console.WriteLine("Failed to pause playback");
-                    // }
                 }
             }
             //fix this later 
