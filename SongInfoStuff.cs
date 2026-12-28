@@ -44,8 +44,8 @@ class SongInfoStuff
 
             do
             {
+                start:
                 await Task.Delay(250);
-            start:
                 media = await session.TryGetMediaPropertiesAsync();
                 timeline = session.GetTimelineProperties();
                 trackKey = $"{media.Title}|{media.Artist}|{media.AlbumTitle}";
@@ -110,7 +110,7 @@ class SongInfoStuff
                             //     goto start;  
                             // }
                             await Task.Delay(140);
-                            capturedAudio = Recorder.RecordSong(remainingTime);
+                            capturedAudio = await Recorder.RecordSong(remainingTime);
                             //playOrPause = await session.TryPauseAsync();
                             //if (playOrPause == true)
                             //{
