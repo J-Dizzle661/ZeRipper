@@ -1,3 +1,5 @@
+namespace ZeRipper;
+
 using System.IO;
 using Windows.Storage.Streams;
 using Windows.Media.Control;
@@ -8,6 +10,13 @@ using System.Linq.Expressions;
 // To determin when the playback is paused
 class SongInfoStuff
 {
+    public static string? GetArtist(string filePath)
+    {
+        using var file = TagLib.File.Create(filePath);
+
+        return file.Tag.Performers?
+            .FirstOrDefault();
+    }
     public static string MakeSafeFileName(string name)
     {
         foreach (char invalidCharacter in Path.GetInvalidFileNameChars())
@@ -44,7 +53,7 @@ class SongInfoStuff
 
             do
             {
-                start:
+            start:
                 await Task.Delay(250);
                 media = await session.TryGetMediaPropertiesAsync();
                 timeline = session.GetTimelineProperties();
@@ -66,7 +75,8 @@ class SongInfoStuff
                     lastTrackKey = trackKey;
                     lastRemainingTime = timeline.EndTime;
                     byte[]? imageBytes = null;
-                    if (!File.Exists("E:\\ZeMusic\\" + MakeSafeFileName(media.Title) + ".m4a" ))
+                    string filePath = Path.Combine(Program.folderPath, MakeSafeFileName(media.Title) + ".m4a");
+                    if (!File.Exists(filePath) || GetArtist(filePath) != media.Artist)
                     {
                         //Console.WriteLine(MakeSafeFileName(media.Title) + ".m4a");
                         if (media.Thumbnail == null)
@@ -126,6 +136,7 @@ class SongInfoStuff
                         }
                         //     Console.WriteLine("Failed to pause playback");
                         // }
+
                     }
                     else
                     {

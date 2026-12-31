@@ -1,7 +1,10 @@
 ﻿namespace ZeRipper;
+
+using System.Reflection.Metadata;
 using TagLib;
 class Program
 {
+    public static string folderPath {get; private set;} = "E:\\ZeMusic\\";
     public static async Task addSong(string[] songInfo, byte[] albumArt, CapturedAudio capturedAudio)
     {
         //later implement correct paths
@@ -23,6 +26,7 @@ class Program
             file.Save();
         }
     }
+    
     public static async Task Main()
     {
         string startStop = "";
